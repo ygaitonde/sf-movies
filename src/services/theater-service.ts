@@ -2,6 +2,8 @@ import { APIResponse, FilterOptions, MovieSchedule, Theater, TheaterChain } from
 import { cacheService, CACHE_KEYS } from '@/lib/cache';
 import { fetchRoxie, forRoxieVenue } from './roxie-parser';
 import { calendarMonths, fetchMonth } from './squarespace';
+import { fetchLee, fetchSpecials } from './lee';
+import { fetchLandmark } from './landmark';
 import { groupScreenings, Screening } from './screenings';
 
 const roxie: Theater = {
@@ -46,10 +48,26 @@ const calendars = [
   },
 ];
 
-const theaters = [roxie, ...calendars.map(calendar => calendar.theater), newPeople];
+const landmark: Theater = {
+  id: 'opera-plaza-sf', name: 'Landmark Opera Plaza Cinema', chain: TheaterChain.LANDMARK,
+  address: '601 Van Ness Avenue, San Francisco, CA 94102',
+  location: { latitude: 37.781386, longitude: -122.421406 },
+};
+const presidio: Theater = {
+  id: 'presidio-sf', name: 'Presidio Theatre', chain: TheaterChain.PRESIDIO,
+  address: '2340 Chestnut Street, San Francisco, CA 94123',
+  location: { latitude: 37.800377, longitude: -122.441968 },
+};
+const marina: Theater = {
+  id: 'marina-sf', name: 'Marina Theatre', chain: TheaterChain.MARINA,
+  address: '2149 Chestnut Street, San Francisco, CA 94123',
+  location: { latitude: 37.800354, longitude: -122.438612 },
+};
 
-async function cachedScreenings(key: string, load: () => Promise<Screening[]>) {
-  const cached = cacheService.get<Screening[]>(key);
+const theaters = [roxie, ...calendars.map(calendar => calendar.theater), newPeople, landmark, presidio, marina];
+
+async function cachedFeed<T>(key: string, load: () => Promise<T>) {
+  const cached = cacheService.get<T>(key);
   if (cached) return cached;
   const screenings = await load();
   cacheService.set(key, screenings, 1800);
@@ -64,20 +82,40 @@ export class TheaterService {
     const months = calendarMonths(date);
     const selected = theaters.filter(t => !filters?.theaters?.length || filters.theaters.includes(t.chain));
     let sharedCalendar: Promise<Screening[]> | undefined;
-    const roxieCalendar = () => sharedCalendar ??= cachedScreenings(
-      CACHE_KEYS.SHOWTIMES('all', TheaterChain.ROXIE), fetchRoxie
-    );
-    const results = await Promise.all(selected.map(async theater => {
-      const source = calendars.find(c => c.theater === theater);
-      const requests = source
-        ? months.map(month => cachedScreenings(CACHE_KEYS.SHOWTIMES(month, theater.chain),
-            () => fetchMonth(source.origin, source.collectionId, month)))
-        : [roxieCalendar().then(shows => forRoxieVenue(shows, theater.chain === TheaterChain.NEW_PEOPLE))];
+    let lee: ReturnType<typeof fetchLee> | undefined;
 
+    function requestsFor(theater: Theater): Promise<Screening[]>[] {
+      const { chain } = theater;
+      switch (chain) {
+        case TheaterChain.ROXIE:
+        case TheaterChain.NEW_PEOPLE:
+          sharedCalendar ??= cachedFeed(CACHE_KEYS.SHOWTIMES('all', TheaterChain.ROXIE), fetchRoxie);
+          return [sharedCalendar.then(shows => forRoxieVenue(shows, chain === TheaterChain.NEW_PEOPLE))];
+        case TheaterChain.LANDMARK:
+          return [cachedFeed(CACHE_KEYS.SHOWTIMES('all', chain), fetchLandmark)];
+        case TheaterChain.PRESIDIO:
+        case TheaterChain.MARINA: {
+          const venue = chain === TheaterChain.PRESIDIO ? 'presidio' : 'marina';
+          lee ??= cachedFeed(CACHE_KEYS.SHOWTIMES('all', 'lee'), fetchLee);
+          return [
+            lee.then(shows => shows[venue]),
+            cachedFeed(CACHE_KEYS.SHOWTIMES('specials', chain), () => fetchSpecials(venue)),
+          ];
+        }
+        default: {
+          const source = calendars.find(c => c.theater.chain === chain)!;
+          return months.map(month => cachedFeed(CACHE_KEYS.SHOWTIMES(month, chain),
+            () => fetchMonth(source.origin, source.collectionId, month)));
+        }
+      }
+    }
+
+    const results = await Promise.all(selected.map(async theater => {
+      const requests = requestsFor(theater);
       const pages = await Promise.allSettled(requests);
       const screenings = pages.flatMap((page, index) => {
         if (page.status === 'fulfilled') return page.value;
-        console.error('Calendar unavailable', theater.name, source ? months[index] : '', page.reason);
+        console.error('Calendar unavailable', theater.name, index, page.reason);
         return [];
       });
       return {

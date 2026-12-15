@@ -7,6 +7,7 @@ export interface Screening {
   startTime: Date;
   ticketUrl: string;
   posterUrl?: string;
+  duration?: number;
 }
 
 export function parseTimes(day: string, text: string): Date[] {
@@ -20,7 +21,7 @@ export function parseTimes(day: string, text: string): Date[] {
 export function groupScreenings(theater: Theater, screenings: Screening[]): MovieSchedule[] {
   const schedules = new Map<string, MovieSchedule>();
   const seen = new Set<string>();
-  for (const { title, startTime, ticketUrl, posterUrl } of screenings) {
+  for (const { title, startTime, ticketUrl, posterUrl, duration } of screenings) {
     const movieId = title.toLowerCase().replace(/\s+/g, '-');
     // Adjacent calendar months can both contain the same late screening.
     const id = `${theater.id}-${movieId}-${startTime.getTime()}`;
@@ -30,7 +31,7 @@ export function groupScreenings(theater: Theater, screenings: Screening[]): Movi
       schedules.set(movieId, {
         theater,
         movie: {
-          id: movieId, title, genre: ['Independent'], rating: 'NR', duration: 120,
+          id: movieId, title, genre: ['Independent'], rating: 'NR', duration: duration ?? 120,
           description: `Playing at ${theater.name}`, posterUrl,
         },
         showtimes: [],

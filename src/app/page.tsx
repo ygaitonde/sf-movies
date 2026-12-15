@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { MovieSchedule, FilterOptions, APIResponse } from "@/types/movie";
+import { MovieSchedule, FilterOptions, APIResponse, theaterLabels } from "@/types/movie";
 import Calendar from "@/components/ui/calendar";
 import MovieCard from "@/components/ui/movie-card";
 import FilterPanel from "@/components/ui/filter-panel";
@@ -72,7 +72,7 @@ export default function Home() {
         SF Indie Movie Calendar
       </h1>
       <p style={{ marginBottom: "20px", fontSize: "14px" }}>
-        Independent theaters: Roxie, Balboa, Vogue, 4-Star, New People Cinema
+        {Object.values(theaterLabels).join(", ")}
       </p>
 
       {/* Theater Filter */}

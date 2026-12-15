@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TheaterChain, FilterOptions } from '@/types/movie';
+import { TheaterChain, FilterOptions, theaterLabels } from '@/types/movie';
 
 interface FilterPanelProps {
   filters: FilterOptions;
@@ -55,11 +55,7 @@ export default function FilterPanel({ filters, onFiltersChange }: FilterPanelPro
       {isOpen && (
         <div style={{ marginLeft: '10px' }}>
           {Object.values(TheaterChain).map(chain => {
-            const displayName = chain === TheaterChain.NEW_PEOPLE
-              ? 'New People Cinema'
-              : chain === TheaterChain.FOURSTAR
-                ? '4-Star'
-                : chain.charAt(0) + chain.slice(1).toLowerCase();
+            const displayName = theaterLabels[chain];
 
             return (
               <div key={chain} style={{ marginBottom: '4px' }}>

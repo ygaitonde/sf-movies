@@ -42,7 +42,10 @@ export enum TheaterChain {
   BALBOA = 'BALBOA',
   VOGUE = 'VOGUE',
   FOURSTAR = '4-STAR',
-  NEW_PEOPLE = 'NEW-PEOPLE'
+  NEW_PEOPLE = 'NEW-PEOPLE',
+  LANDMARK = 'LANDMARK',
+  PRESIDIO = 'PRESIDIO',
+  MARINA = 'MARINA'
 }
 
 export interface APIResponse<T> {
@@ -64,3 +67,14 @@ export interface FilterOptions {
     end: string;
   };
 }
+
+export const theaterLabels: Record<TheaterChain, string> = {
+  [TheaterChain.ROXIE]: 'Roxie',
+  [TheaterChain.BALBOA]: 'Balboa',
+  [TheaterChain.VOGUE]: 'Vogue',
+  [TheaterChain.FOURSTAR]: '4-Star',
+  [TheaterChain.NEW_PEOPLE]: 'New People Cinema',
+  [TheaterChain.LANDMARK]: 'Landmark Opera Plaza',
+  [TheaterChain.PRESIDIO]: 'Presidio',
+  [TheaterChain.MARINA]: 'Marina',
+};
