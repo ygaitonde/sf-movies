@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const date = new Date(dateParam);
+    // A bare calendar date at UTC midnight falls on the previous day in SF.
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam + 'T12:00:00Z' : dateParam);
     if (isNaN(date.getTime())) {
       return NextResponse.json(
         { error: 'Invalid date format' },

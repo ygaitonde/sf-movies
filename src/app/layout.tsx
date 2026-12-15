@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "SF Indie Movie Calendar",
-  description: "Independent theater showtimes for Roxie, Balboa, Vogue, and 4-Star theaters in San Francisco",
+  description: "Independent theater showtimes for Roxie, Balboa, Vogue, 4-Star, New People Cinema, Landmark Opera Plaza, Presidio, and Marina in San Francisco",
 };
 
 export default function RootLayout({
