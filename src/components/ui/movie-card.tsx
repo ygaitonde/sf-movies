@@ -1,34 +1,15 @@
 'use client';
 
 import { MovieSchedule, Showtime } from '@/types/movie';
-import { format } from 'date-fns';
+import { PACIFIC as timezone } from '@/lib/pacific';
 import { formatInTimeZone } from 'date-fns-tz';
 
 interface MovieCardProps {
   schedule: MovieSchedule;
-  selectedDate: Date;
 }
 
-export default function MovieCard({ schedule, selectedDate }: MovieCardProps) {
+export default function MovieCard({ schedule }: MovieCardProps) {
   const { movie, theater, showtimes } = schedule;
-  const timezone = 'America/Los_Angeles';
-
-  const dayShowtimes = showtimes
-    .filter(
-      (showtime) =>
-        formatInTimeZone(
-          new Date(showtime.startTime),
-          timezone,
-          'yyyy-MM-dd'
-        ) === format(selectedDate, 'yyyy-MM-dd')
-    )
-    .sort(
-      (first, second) =>
-        new Date(first.startTime).getTime() - new Date(second.startTime).getTime()
-    );
-
-  if (dayShowtimes.length === 0) return null;
-
   function getGoogleCalendarUrl(showtime: Showtime, startDate?: Date) {
     const start = startDate ?? new Date(showtime.startTime);
     const durationMinutes = movie.duration > 0 ? movie.duration : 120;
@@ -64,13 +45,13 @@ export default function MovieCard({ schedule, selectedDate }: MovieCardProps) {
       </h3>
       
       <p style={{ fontSize: '14px', marginBottom: '8px' }}>
-        {theater.name} • {movie.duration} min
+        {theater.name}
       </p>
 
       <div style={{ marginBottom: '8px' }}>
         <strong>Showtimes:</strong>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
-          {dayShowtimes.map((showtime) => {
+          {showtimes.map((showtime) => {
             const startDate = new Date(showtime.startTime);
             const calendarUrl = getGoogleCalendarUrl(showtime, startDate);
 
