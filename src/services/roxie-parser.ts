@@ -36,3 +36,12 @@ export function parseRoxieHTML(html: string): Screening[] {
   if (!screenings.length) throw new Error('No recognizable Roxie showtimes');
   return screenings;
 }
+
+// The series page also includes undated films. Only the calendar has actual
+// screening times. Old film URL slugs can outlive a change of venue.
+export function forRoxieVenue(screenings: Screening[], newPeople: boolean) {
+  const prefix = /^new people(?: cinema)?\s*:\s*/i;
+  return screenings
+    .filter(show => prefix.test(show.title) === newPeople)
+    .map(show => ({ ...show, title: show.title.replace(prefix, '') }));
+}

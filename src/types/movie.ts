@@ -41,7 +41,8 @@ export enum TheaterChain {
   ROXIE = 'ROXIE',
   BALBOA = 'BALBOA',
   VOGUE = 'VOGUE',
-  FOURSTAR = '4-STAR'
+  FOURSTAR = '4-STAR',
+  NEW_PEOPLE = 'NEW-PEOPLE'
 }
 
 export interface APIResponse<T> {

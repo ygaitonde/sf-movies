@@ -1,6 +1,6 @@
 import { APIResponse, FilterOptions, MovieSchedule, Theater, TheaterChain } from '@/types/movie';
 import { cacheService, CACHE_KEYS } from '@/lib/cache';
-import { fetchRoxie } from './roxie-parser';
+import { fetchRoxie, forRoxieVenue } from './roxie-parser';
 import { calendarMonths, fetchMonth } from './squarespace';
 import { groupScreenings, Screening } from './screenings';
 
@@ -8,6 +8,12 @@ const roxie: Theater = {
   id: 'roxie-sf', name: 'Roxie Theater', chain: TheaterChain.ROXIE,
   address: '3117 16th St, San Francisco, CA 94103',
   location: { latitude: 37.7649, longitude: -122.4200 },
+};
+
+const newPeople: Theater = {
+  id: 'new-people-sf', name: 'New People Cinema', chain: TheaterChain.NEW_PEOPLE,
+  address: '1746 Post Street, San Francisco, CA 94115',
+  location: { latitude: 37.7855879, longitude: -122.4305895 },
 };
 
 const calendars = [
@@ -40,7 +46,7 @@ const calendars = [
   },
 ];
 
-const theaters = [roxie, ...calendars.map(calendar => calendar.theater)];
+const theaters = [roxie, ...calendars.map(calendar => calendar.theater), newPeople];
 
 async function cachedScreenings(key: string, load: () => Promise<Screening[]>) {
   const cached = cacheService.get<Screening[]>(key);
@@ -57,12 +63,16 @@ export class TheaterService {
   ): Promise<APIResponse<MovieSchedule[]>> {
     const months = calendarMonths(date);
     const selected = theaters.filter(t => !filters?.theaters?.length || filters.theaters.includes(t.chain));
+    let sharedCalendar: Promise<Screening[]> | undefined;
+    const roxieCalendar = () => sharedCalendar ??= cachedScreenings(
+      CACHE_KEYS.SHOWTIMES('all', TheaterChain.ROXIE), fetchRoxie
+    );
     const results = await Promise.all(selected.map(async theater => {
       const source = calendars.find(c => c.theater === theater);
       const requests = source
         ? months.map(month => cachedScreenings(CACHE_KEYS.SHOWTIMES(month, theater.chain),
             () => fetchMonth(source.origin, source.collectionId, month)))
-        : [cachedScreenings(CACHE_KEYS.SHOWTIMES('all', theater.chain), fetchRoxie)];
+        : [roxieCalendar().then(shows => forRoxieVenue(shows, theater.chain === TheaterChain.NEW_PEOPLE))];
 
       const pages = await Promise.allSettled(requests);
       const screenings = pages.flatMap((page, index) => {

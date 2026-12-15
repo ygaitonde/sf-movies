@@ -72,7 +72,7 @@ export default function Home() {
         SF Indie Movie Calendar
       </h1>
       <p style={{ marginBottom: "20px", fontSize: "14px" }}>
-        Independent theaters: Roxie, Balboa, Vogue, 4-Star
+        Independent theaters: Roxie, Balboa, Vogue, 4-Star, New People Cinema
       </p>
 
       {/* Theater Filter */}

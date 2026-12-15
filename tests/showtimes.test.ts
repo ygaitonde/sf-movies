@@ -86,3 +86,27 @@ test('isolates failed months, retries them and collapses overlapping calendar en
   assert.deepEqual([...days.keys()], ['2026-12-15']);
   assert.equal(days.get('2026-12-15')![0].showtimes.length, 2);
 });
+
+test('shares the Roxie feed but assigns New People screenings to Japantown only', async t => {
+  cacheService.flush();
+  t.after(() => cacheService.flush());
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(`
+    <div id="full-month-2026-12"><div class="calendar-day-item"><span class="calendar-day">20</span>
+      <span class="film"><a href="/film/new-people-tokyo-godfathers/">
+        <p class="film-title">New People: Tokyo Godfathers</p></a>
+        <span class="film-showtime">1:45 pm</span><span class="film-showtime">4:00 pm</span></span>
+      <span class="film"><p class="film-title">Another film</p>
+        <span class="film-showtime">8:00 pm</span></span>
+    </div></div>`));
+  const get = (...theaters: TheaterChain[]) => theaterService.getMovieSchedules(new Date(startDate), { theaters });
+  const all = await get(TheaterChain.ROXIE, TheaterChain.NEW_PEOPLE);
+  assert.equal(all.data.length, 2);
+  assert.deepEqual((await get(TheaterChain.ROXIE)).data.map(s => s.movie.title), ['Another film']);
+  const { data } = await get(TheaterChain.NEW_PEOPLE);
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(data.length, 1);
+  assert.equal(data[0].movie.title, 'Tokyo Godfathers');
+  assert.match(data[0].theater.address, /1746 Post Street/);
+  assert.equal(data[0].showtimes.length, 2);
+  assert.equal(data[0].showtimes[0].ticketUrl, 'https://roxie.com/film/new-people-tokyo-godfathers/');
+});
